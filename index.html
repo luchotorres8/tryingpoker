@@ -53,6 +53,12 @@ h3{font-size:24px;line-height:1.05}
 .top nav{display:flex;gap:24px}
 .top nav a{text-decoration:none;padding:8px 0}
 @media (hover:hover){.top nav a:hover{color:var(--hueso)}}
+/* acceso a la zona players */
+.top nav a.players{display:inline-flex;align-items:center;gap:7px;color:var(--naranja);border:1px solid var(--naranja);border-radius:6px;padding:7px 12px;line-height:1}
+.top nav a.players svg{width:14px;height:14px;flex:none}
+@media (hover:hover){.top nav a.players:hover{background:var(--naranja);color:var(--negro)}}
+.top nav{align-items:center}
+@media (max-width:560px){.top nav .red{display:none}}
 
 /* hero */
 .hero{position:relative;min-height:100svh;display:flex;align-items:center;padding:120px 0 72px;border:none;overflow:hidden}
@@ -270,9 +276,10 @@ footer b{color:var(--hueso)}
 <header class="top"><div class="wrap">
   <a class="logotipo" href="#" aria-label="TryingPoker, inicio">TRYING<span class="grad">POKER</span></a>
   <nav class="tag" aria-label="Redes">
-    <a href="https://www.instagram.com/tryingpoker/" target="_blank" rel="noopener">Instagram</a>
-    <a href="https://www.youtube.com/@tryingpoker" target="_blank" rel="noopener">YouTube</a>
+    <a class="red" href="https://www.instagram.com/tryingpoker/" target="_blank" rel="noopener">Instagram</a>
+    <a class="red" href="https://www.youtube.com/@tryingpoker" target="_blank" rel="noopener">YouTube</a>
     <a href="#sesion" class="acc">Sesión 1 a 1</a>
+    <a class="players" href="players/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Players</a>
   </nav>
 </div></header>
 

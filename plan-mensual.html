@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Plan mensual de grind y estudio · TryingPoker</title>
+<meta name="claude:search" content="Planilla online para seguir el mes de grind y estudio de un jugador de PLO: una fila por día con casilla de grind, manos jugadas, tiempo de estudio, qué se estudió y sensaciones de la sesión. Suma sola el total de manos, las horas de estudio y los días que se cumplió el objetivo, y se descarga como Excel. Estilo oscuro negro y naranja, parecido a una hoja de cálculo o un tracker de hábitos.">
+<meta name="description" content="Planilla mensual de grind y estudio para PLO: marca tus sesiones, apunta manos y tiempo de estudio, y mira si vas al ritmo de tu objetivo. Se guarda en tu navegador y se descarga en Excel.">
+<link rel="canonical" href="https://www.tryingpoker.com/plan-mensual.html">
+<meta name="theme-color" content="#0B0B0B">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Plan mensual de grind y estudio · TryingPoker">
+<meta property="og:description" content="Manos, horas de estudio y sensaciones de cada sesión, en una planilla que suma sola.">
+<meta property="og:url" content="https://www.tryingpoker.com/plan-mensual.html">
+<meta property="og:image" content="https://www.tryingpoker.com/img/toni-mesa.jpg">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/plan.css">
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <a class="logotipo" href="./" aria-label="TryingPoker, inicio">TRYING<span class="grad">POKER</span></a>
+  <nav class="tag" aria-label="Redes">
+    <a href="https://www.instagram.com/tryingpoker/" target="_blank" rel="noopener">Instagram</a>
+    <a href="https://www.youtube.com/@tryingpoker" target="_blank" rel="noopener">YouTube</a>
+    <a class="players" href="players/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Players</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+  <section class="cab">
+    <div>
+      <p class="tag" id="limite">PLO100 online / sin zoom</p>
+      <h1>Plan mensual de <span class="grad">grind</span> y estudio</h1>
+    </div>
+    <div class="periodo">
+        <button class="flecha" id="ant" type="button" aria-label="Mes anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <select id="mes" aria-label="Mes"></select>
+        <select id="anio" aria-label="Año"></select>
+        <button class="flecha" id="sig" type="button" aria-label="Mes siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+        <button class="hoy-btn" id="irHoy" type="button">Ir a hoy</button>
+    </div>
+    <img src="img/logo.png" alt="TryingPoker" width="480" height="464">
+  </section>
+
+  <section class="resumen" aria-label="Resumen del mes">
+    <div class="caja">
+      <span class="tag">Manos · objetivo <b id="rObj">30.000</b></span>
+      <span class="cifra" id="rManos">0</span>
+      <div class="barra"><i id="rBarra"></i></div>
+      <p id="rRitmo">—</p>
+    </div>
+    <div class="caja">
+      <span class="tag">Grind · <b id="rGrindH">3 h</b> al día</span>
+      <span class="cifra" id="rGrind">0<small>de 31 días</small></span>
+      <p id="rGrindTxt">—</p>
+    </div>
+    <div class="caja">
+      <span class="tag">Estudio · <b id="rEstH">1 h 30 min</b> al día</span>
+      <span class="cifra" id="rEst">0:00<small>h</small></span>
+      <p id="rEstTxt">—</p>
+    </div>
+    <div class="caja">
+      <span class="tag" id="rDiasTag">Días con 1 h 30 min de estudio</span>
+      <span class="cifra" id="rDias">0<small>de 31</small></span>
+      <p id="rDiasTxt">—</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="tSeg">
+    <div class="hoja-cab">
+      <div>
+        <h2 id="tSeg">Seguimiento diario</h2>
+        <p class="ref" id="ref">Referencia: 1.000 manos por sesión</p>
+      </div>
+      <div class="herr">
+        <button class="btn" id="bExcel" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Descargar Excel</button>
+        <button class="btn sec" id="bPrint" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>Imprimir</button>
+        <button class="btn sec" id="bAjustes" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>Objetivos</button>
+        <button class="btn sec" id="bBorrar" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Vaciar mes</button>
+      </div>
+    </div>
+
+    <div class="tabla">
+      <table>
+        <colgroup><col style="width:76px"><col style="width:104px"><col style="width:120px"><col style="width:140px"><col><col></colgroup>
+        <thead><tr>
+          <th class="c">Día</th><th class="c" id="thGrind">Grind 3 h</th><th style="text-align:right">Manos</th><th style="text-align:right">Estudio (h:min)</th><th>Qué estudié</th><th>Sensaciones de la sesión</th>
+        </tr></thead>
+        <tbody id="filas"></tbody>
+        <tfoot><tr>
+          <td><span class="t">Cierre</span></td>
+          <td class="c"><span class="v" id="fGrind">0</span></td>
+          <td><span class="v" id="fManos">0</span></td>
+          <td><span class="v" id="fEst">0:00</span></td>
+          <td colspan="2"><span class="t" id="fDias">Días con 1 h 30 min: 0</span></td>
+        </tr></tfoot>
+      </table>
+    </div>
+    <p class="nota"><span>Escribe el estudio como 1:30, 90 o 1,5 h. Se guarda solo en este navegador: descarga el Excel para tener una copia.</span><span class="guardado" id="guardado">Guardado</span></p>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  <span>@tryingpoker · Toni Vázquez · <a href="./">tryingpoker.com</a></span>
+  <span>+18 · Juega con responsabilidad</span>
+</div></footer>
+
+<dialog id="dAjustes" aria-labelledby="tAj">
+  <h2 id="tAj">Tus objetivos</h2>
+  <form id="fAjustes" method="dialog">
+    <label>Límite y formato<input id="aLim" type="text" maxlength="40" autocomplete="off"></label>
+    <div class="fila">
+      <label>Manos al mes<input id="aManos" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label>Manos por sesión<input id="aSesion" type="text" inputmode="numeric" autocomplete="off"></label>
+    </div>
+    <div class="fila">
+      <label>Grind al día<small>En horas</small><input id="aGrind" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label>Estudio al día<small>Por ejemplo 1:30</small><input id="aEst" type="text" autocomplete="off"></label>
+    </div>
+    <div class="acciones">
+      <button class="btn sec" type="button" id="aCancel">Cancelar</button>
+      <button class="btn" type="submit">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status"><span id="toastTxt"></span><button type="button" id="toastBtn">Deshacer</button></div>
+
+<script src="js/plan.js"></script>
+<script>
+{
+// versión pública: todo se guarda en este navegador (mismas claves de siempre: tp-plan:AAAA-MM y tp-plan:config)
+const ls = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { localStorage.setItem(k, JSON.stringify(v)); },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+const mesGuardar = (k, dias) => Object.keys(dias).length ? ls.set('tp-plan:' + k, dias) : ls.del('tp-plan:' + k);
+PlanMensual.montar({
+  cargar: async (k) => ls.get('tp-plan:' + k, {}),
+  guardarDia: async (k, d, fila) => { const dias = ls.get('tp-plan:' + k, {}); if (fila) dias[d] = fila; else delete dias[d]; mesGuardar(k, dias); },
+  guardarMes: async (k, dias) => mesGuardar(k, dias),
+  cfg: ls.get('tp-plan:config', {}),
+  onCfg: async (c) => ls.set('tp-plan:config', c)
+});
+}
+</script>
+</body></html>
