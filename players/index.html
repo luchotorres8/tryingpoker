@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Players · TryingPoker</title>
+<meta name="claude:search" content="Zona privada de jugadores con inicio de sesión por email y contraseña. Cada jugador carga cada día su grind, manos, tiempo de estudio y sensaciones en su plan mensual, y el entrenador ve a todos sus jugadores en un panel, da de alta cuentas nuevas y ajusta sus objetivos. Estilo oscuro negro y naranja, como un área de clientes o un tracker de entrenamiento.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0B0B0B">
+<link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/plan.css">
+<style>
+[hidden]{display:none!important}
+.top nav{align-items:center}
+.top nav .quien{color:var(--hueso)}
+.salir{font-family:'Barlow Condensed',Arial,sans-serif;font-weight:700;font-size:14px;letter-spacing:.13em;text-transform:uppercase;color:var(--gris);background:none;border:1px solid var(--linea);border-radius:6px;padding:9px 14px;min-height:40px;cursor:pointer}
+@media (hover:hover){.salir:hover{border-color:var(--naranja);color:var(--hueso)}}
+.link{background:none;border:0;padding:6px 0;font:inherit;font-size:15px;color:var(--gris);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+@media (hover:hover){.link:hover{color:var(--hueso)}}
+
+.demo{background:var(--mesa);border-bottom:1px solid var(--linea);font-size:14.5px;color:var(--gris)}
+.demo .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 18px;padding-block:10px}
+.demo b{color:var(--naranja);font-weight:600}
+.cargando{padding:80px 0;color:var(--gris)}
+
+/* login */
+.login{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:40px 64px;align-items:center;padding-block:64px 24px;min-height:calc(100svh - 220px)}
+.login h1{font-size:clamp(46px,7vw,92px);margin:14px 0 22px}
+.login .lead{font-size:19px;font-weight:500;max-width:28em;color:var(--hueso)}
+.login .logo{width:150px;margin-top:32px}
+.panel{background:var(--carbon);border:1px solid var(--linea);border-radius:6px;padding:28px 24px;display:flex;flex-direction:column;gap:16px}
+.panel h2{font-size:30px}
+.panel label,dialog label{display:flex;flex-direction:column;gap:7px;font-weight:600;font-size:15px}
+.panel input{font:inherit;font-size:16px;color:var(--hueso);background:var(--negro);border:1px solid var(--linea);border-radius:6px;padding:13px 14px}
+.panel input:focus{outline:none;border-color:var(--naranja)}
+.panel .btn{width:100%;min-height:52px;font-size:19px}
+.error{color:var(--rojo);font-size:15px;line-height:1.4}
+.error:empty{display:none}
+.ok-msg{color:var(--verde);font-size:15px;line-height:1.4}
+.ok-msg:empty{display:none}
+.nojug{grid-column:1/-1;font-size:15px;color:var(--gris)}
+.btn:disabled{opacity:.6;cursor:default}
+
+/* cuenta en pausa */
+.pausa{padding-block:80px;max-width:36em}
+.pausa h1{font-size:clamp(40px,6vw,72px);margin:14px 0 20px}
+.pausa p{margin-bottom:24px}
+
+/* panel de Toni */
+.adm-cab{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 24px;padding-block:44px 24px}
+.adm-cab h1{font-size:clamp(42px,6.4vw,78px);margin-top:12px}
+.adm-cab p{color:var(--gris);margin-top:10px}
+.lista{display:flex;flex-direction:column;gap:10px}
+.pl{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1.4fr) repeat(3,minmax(0,.8fr)) auto;align-items:center;gap:14px 22px;background:var(--carbon);border:1px solid var(--linea);border-radius:6px;padding:18px 20px}
+.pl.off{opacity:.6}
+.pl-quien b{display:block;font-size:19px;font-weight:700}
+.pl-quien span{display:block;font-size:14px;color:var(--gris);overflow-wrap:anywhere}
+.pl-quien .chip{display:inline-block;margin-top:6px;font-family:'Barlow Condensed',Arial,sans-serif;font-weight:700;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--gris);border:1px solid var(--linea);border-radius:4px;padding:2px 7px}
+.pl-dato{display:flex;flex-direction:column;gap:4px}
+.pl-dato .tag{font-size:12.5px}
+.pl-dato b{font-family:'Anton',Impact,sans-serif;font-weight:400;font-size:28px;line-height:1;font-variant-numeric:tabular-nums}
+.pl-dato b small{font-family:'Barlow Condensed',Arial,sans-serif;font-weight:700;font-size:14px;letter-spacing:.08em;color:var(--gris);margin-left:5px;text-transform:uppercase}
+.pl-dato b.sm{font-family:'Barlow',Arial,sans-serif;font-weight:600;font-size:17px}
+.pl-dato b.tarde{color:var(--naranja)}
+.pl-acc{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.pl-acc .btn{min-height:42px;font-size:16px}
+.pl-acc .link{font-size:13.5px;padding:3px 0}
+.vacio{background:var(--carbon);border:1px dashed var(--linea);border-radius:6px;padding:28px 24px;color:var(--gris)}
+.admin-barra{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 18px;padding-top:24px}
+.admin-barra .tag b{color:var(--naranja)}
+
+/* alta de player */
+dialog .gen{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+dialog .gen .btn{min-height:46px;padding:10px 14px}
+dialog textarea{font:inherit;font-size:15px;line-height:1.5;color:var(--hueso);background:var(--negro);border:1px solid var(--linea);border-radius:6px;padding:12px 13px;width:100%;min-height:190px;resize:vertical}
+dialog .sep{font-family:'Barlow Condensed',Arial,sans-serif;font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--gris);border-top:1px solid var(--linea);padding-top:14px;margin-top:4px}
+dialog .acciones{flex-wrap:wrap}
+#dNuevo{width:min(560px,calc(100vw - 32px));max-height:calc(100svh - 32px)}
+
+@media screen and (max-width:1000px){
+  .pl{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pl-quien{grid-column:1/-1}
+  .pl-acc{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:4px 18px}
+  .pl-dato.manos{grid-column:1/-1}
+}
+@media screen and (max-width:720px){
+  .login{grid-template-columns:1fr;padding-top:36px;min-height:0;gap:28px}
+  .login .logo{display:none}
+  .top nav .quien{display:none}
+}
+@media print{.demo,.admin-barra .link,.top nav{display:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <a class="logotipo" href="../" aria-label="TryingPoker, inicio">TRYING<span class="grad">POKER</span></a>
+  <nav class="tag" id="navSesion" aria-label="Tu sesión" hidden>
+    <span class="quien" id="quien"></span>
+    <button class="salir" id="salir" type="button">Salir</button>
+  </nav>
+</div></header>
+
+<div class="demo" id="demo" hidden><div class="wrap">
+  <span><b>Modo prueba.</b> Entra como Toni con toni@demo.com o como player con alex@demo.com; la contraseña es demo1234. Todo se guarda solo en este navegador.</span>
+  <button class="link" id="demoReset" type="button">Reiniciar la prueba</button>
+</div></div>
+
+<main class="wrap">
+  <p class="cargando" id="vCarga">Cargando…</p>
+
+  <section class="login" id="vLogin" hidden>
+    <div>
+      <p class="tag">Zona players</p>
+      <h1>Tu plan de <span class="grad">grind</span></h1>
+      <p class="lead">Entra con el email y la contraseña que te dio Toni. Cada día apuntas lo que has jugado y estudiado, y ves si vas al ritmo del mes.</p>
+      <img class="logo" src="../img/logo.png" alt="TryingPoker" width="480" height="464">
+    </div>
+    <form class="panel" id="fLogin" novalidate>
+      <h2>Entrar</h2>
+      <label>Email<input id="lEmail" type="email" autocomplete="username" inputmode="email" required></label>
+      <label>Contraseña<input id="lPass" type="password" autocomplete="current-password" required></label>
+      <p class="error" id="lError" role="alert"></p>
+      <p class="ok-msg" id="lOk" role="status"></p>
+      <button class="btn" type="submit" id="lBtn">Entrar</button>
+      <button class="link" type="button" id="lOlvido">¿Has olvidado la contraseña?</button>
+    </form>
+    <p class="nojug">¿Aún no eres player? <a href="../#sesion">Pide tu sesión 1 a 1</a>.</p>
+  </section>
+
+  <section class="pausa" id="vInactivo" hidden>
+    <p class="tag">Zona players</p>
+    <h1>Tu acceso está en <span class="grad">pausa</span></h1>
+    <p id="inactivoTxt">Ahora mismo tu cuenta no tiene un plan activo. Si crees que es un error, escribe a Toni y lo revisa.</p>
+    <a class="btn" href="https://www.instagram.com/tryingpoker/" target="_blank" rel="noopener">Escribir a Toni</a>
+  </section>
+
+  <section id="vAdmin" hidden>
+    <div class="adm-cab">
+      <div>
+        <p class="tag">Panel de Toni</p>
+        <h1>Tus <span class="grad">players</span></h1>
+        <p id="admResumen">Cargando…</p>
+      </div>
+      <button class="btn" id="bNuevo" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>Nuevo player</button>
+    </div>
+    <div class="lista" id="lista"></div>
+  </section>
+
+  <section id="vPlan" hidden>
+    <div class="admin-barra" id="adminBarra" hidden>
+      <button class="link" id="volver" type="button">← Volver a tus players</button>
+      <span class="tag">Plan de <b id="deQuien"></b></span>
+    </div>
+  <section class="cab">
+    <div>
+      <p class="tag" id="limite">PLO100 online / sin zoom</p>
+      <h1>Plan mensual de <span class="grad">grind</span> y estudio</h1>
+    </div>
+    <div class="periodo">
+        <button class="flecha" id="ant" type="button" aria-label="Mes anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <select id="mes" aria-label="Mes"></select>
+        <select id="anio" aria-label="Año"></select>
+        <button class="flecha" id="sig" type="button" aria-label="Mes siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+        <button class="hoy-btn" id="irHoy" type="button">Ir a hoy</button>
+    </div>
+    <img src="../img/logo.png" alt="TryingPoker" width="480" height="464">
+  </section>
+
+  <section class="resumen" aria-label="Resumen del mes">
+    <div class="caja">
+      <span class="tag">Manos · objetivo <b id="rObj">30.000</b></span>
+      <span class="cifra" id="rManos">0</span>
+      <div class="barra"><i id="rBarra"></i></div>
+      <p id="rRitmo">—</p>
+    </div>
+    <div class="caja">
+      <span class="tag">Grind · <b id="rGrindH">3 h</b> al día</span>
+      <span class="cifra" id="rGrind">0<small>de 31 días</small></span>
+      <p id="rGrindTxt">—</p>
+    </div>
+    <div class="caja">
+      <span class="tag">Estudio · <b id="rEstH">1 h 30 min</b> al día</span>
+      <span class="cifra" id="rEst">0:00<small>h</small></span>
+      <p id="rEstTxt">—</p>
+    </div>
+    <div class="caja">
+      <span class="tag" id="rDiasTag">Días con 1 h 30 min de estudio</span>
+      <span class="cifra" id="rDias">0<small>de 31</small></span>
+      <p id="rDiasTxt">—</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="tSeg">
+    <div class="hoja-cab">
+      <div>
+        <h2 id="tSeg">Seguimiento diario</h2>
+        <p class="ref" id="ref">Referencia: 1.000 manos por sesión</p>
+      </div>
+      <div class="herr">
+        <button class="btn" id="bExcel" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Descargar Excel</button>
+        <button class="btn sec" id="bPrint" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>Imprimir</button>
+        <button class="btn sec" id="bAjustes" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>Objetivos</button>
+        <button class="btn sec" id="bBorrar" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Vaciar mes</button>
+      </div>
+    </div>
+
+    <div class="tabla">
+      <table>
+        <colgroup><col style="width:76px"><col style="width:104px"><col style="width:120px"><col style="width:140px"><col><col></colgroup>
+        <thead><tr>
+          <th class="c">Día</th><th class="c" id="thGrind">Grind 3 h</th><th style="text-align:right">Manos</th><th style="text-align:right">Estudio (h:min)</th><th>Qué estudié</th><th>Sensaciones de la sesión</th>
+        </tr></thead>
+        <tbody id="filas"></tbody>
+        <tfoot><tr>
+          <td><span class="t">Cierre</span></td>
+          <td class="c"><span class="v" id="fGrind">0</span></td>
+          <td><span class="v" id="fManos">0</span></td>
+          <td><span class="v" id="fEst">0:00</span></td>
+          <td colspan="2"><span class="t" id="fDias">Días con 1 h 30 min: 0</span></td>
+        </tr></tfoot>
+      </table>
+    </div>
+    <p class="nota"><span>Escribe el estudio como 1:30, 90 o 1,5 h. Se guarda solo en este navegador: descarga el Excel para tener una copia.</span><span class="guardado" id="guardado">Guardado</span></p>
+  </section>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  <span>@tryingpoker · Toni Vázquez · <a href="../">tryingpoker.com</a></span>
+  <span>+18 · Juega con responsabilidad</span>
+</div></footer>
+
+<dialog id="dAjustes" aria-labelledby="tAj">
+  <h2 id="tAj">Tus objetivos</h2>
+  <form id="fAjustes" method="dialog">
+    <label>Límite y formato<input id="aLim" type="text" maxlength="40" autocomplete="off"></label>
+    <div class="fila">
+      <label>Manos al mes<input id="aManos" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label>Manos por sesión<input id="aSesion" type="text" inputmode="numeric" autocomplete="off"></label>
+    </div>
+    <div class="fila">
+      <label>Grind al día<small>En horas</small><input id="aGrind" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label>Estudio al día<small>Por ejemplo 1:30</small><input id="aEst" type="text" autocomplete="off"></label>
+    </div>
+    <div class="acciones">
+      <button class="btn sec" type="button" id="aCancel">Cancelar</button>
+      <button class="btn" type="submit">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dNuevo" aria-labelledby="tNuevo">
+  <h2 id="tNuevo">Nuevo player</h2>
+  <form id="fNuevo" novalidate>
+    <label>Nombre<input id="nNombre" type="text" maxlength="60" autocomplete="off" required></label>
+    <label>Email<input id="nEmail" type="email" autocomplete="off" required></label>
+    <label>Contraseña
+      <span class="gen"><input id="nPass" type="text" autocomplete="off" minlength="8" required><button class="btn sec" id="nGen" type="button">Otra</button></span>
+    </label>
+    <p class="sep">Sus objetivos del mes</p>
+    <label>Límite y formato<input id="nLim" type="text" maxlength="40" autocomplete="off"></label>
+    <div class="fila">
+      <label>Manos al mes<input id="nManos" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label>Manos por sesión<input id="nSesion" type="text" inputmode="numeric" autocomplete="off"></label>
+    </div>
+    <div class="fila">
+      <label>Grind al día<small>En horas</small><input id="nGrind" type="text" inputmode="decimal" autocomplete="off"></label>
+      <label>Estudio al día<small>Por ejemplo 1:30</small><input id="nEst" type="text" autocomplete="off"></label>
+    </div>
+    <p class="error" id="nError" role="alert"></p>
+    <div class="acciones">
+      <button class="btn sec" type="button" id="nCancel">Cancelar</button>
+      <button class="btn" type="submit" id="nBtn">Dar de alta</button>
+    </div>
+  </form>
+  <div id="nHecho" hidden>
+    <p style="margin-bottom:12px">Alta hecha. Mándale este mensaje con sus datos de acceso:</p>
+    <textarea id="nMsg" readonly></textarea>
+    <div class="acciones" style="margin-top:14px">
+      <button class="btn sec" type="button" id="nCerrar">Cerrar</button>
+      <a class="btn sec" id="nWa" href="#" target="_blank" rel="noopener">WhatsApp</a>
+      <button class="btn" type="button" id="nCopiar">Copiar mensaje</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status"><span id="toastTxt"></span><button type="button" id="toastBtn">Deshacer</button></div>
+
+<script src="../js/plan.js"></script>
+<script type="module" src="players.js"></script>
+</body></html>
