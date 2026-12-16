@@ -207,7 +207,8 @@ function zip(files) {
 }
 
 // colores y medidas de la hoja (manual de marca)
-const C = { negro: '0B0B0B', carbon: '161616', mesa: '1E1E1E', linea: '2A2A2A', naranja: 'F7961A', verde: '3DB14F', hueso: 'F5F2EC', gris: '9A968F' };
+const C = { negro: '0B0B0B', naranja: 'F7961A', naranjaO: 'E0690A', verde: '2E9E44', hueso: 'F5F2EC', gris: '6F6B64', rejilla: 'D6D2CA', blanco: 'FFFFFF' };
+// La hoja va en blanco para imprimir; solo la cabecera es negra (el logo no va sobre fondo claro).
 const COLS = [6, 5, 12, 12, 14, 42, 42]; // A–G, en caracteres
 const colPx = (w) => Math.floor(w * 7 + 5);
 const BANNER_W = COLS.reduce((a, w) => a + colPx(w), 0), BANNER_H = 150;
@@ -263,25 +264,25 @@ async function libro() {
   const N = nDias(), x = (s) => esc(s), png = await cabecera(F.titulo);
 
   // ---- estilos: registro sin repetidos ----
-  const fonts = [`<font><sz val="11"/><color rgb="FF${C.hueso}"/><name val="Calibri"/><family val="2"/></font>`];
+  const fonts = [`<font><sz val="11"/><color rgb="FF${C.negro}"/><name val="Calibri"/><family val="2"/></font>`];
   const fills = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'];
   const borders = ['<border><left/><right/><top/><bottom/><diagonal/></border>'];
   const fmts = [], xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'];
   const reg = (arr, v) => { let i = arr.indexOf(v); if (i < 0) { arr.push(v); i = arr.length - 1; } return i; };
   const lado = (n, v) => v ? `<${n} style="${v[0]}"><color rgb="FF${v[1]}"/></${n}>` : `<${n}/>`;
-  function st({ f = 'Barlow', sz = 10, c = C.hueso, b = false, bg = C.negro, bd = {}, fmt = 0, h, v = 'center', wrap = false, ind = 0 } = {}) {
+  function st({ f = 'Barlow', sz = 10, c = C.negro, b = false, bg = null, bd = {}, fmt = 0, h, v = 'center', wrap = false, ind = 0 } = {}) {
     const fo = reg(fonts, `<font>${b ? '<b/>' : ''}<sz val="${sz}"/><color rgb="FF${c}"/><name val="${f}"/></font>`);
-    const fi = reg(fills, `<fill><patternFill patternType="solid"><fgColor rgb="FF${bg}"/><bgColor indexed="64"/></patternFill></fill>`);
+    const fi = bg ? reg(fills, `<fill><patternFill patternType="solid"><fgColor rgb="FF${bg}"/><bgColor indexed="64"/></patternFill></fill>`) : 0;
     const bo = reg(borders, `<border>${lado('left', bd.l)}${lado('right', bd.r)}${lado('top', bd.t)}${lado('bottom', bd.b)}<diagonal/></border>`);
     const nf = typeof fmt === 'number' ? fmt : 164 + reg(fmts, fmt);
     const al = `<alignment${h ? ` horizontal="${h}"` : ''} vertical="${v}"${wrap ? ' wrapText="1"' : ''}${ind ? ` indent="${ind}"` : ''}/>`;
     return reg(xfs, `<xf numFmtId="${nf}" fontId="${fo}" fillId="${fi}" borderId="${bo}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">${al}</xf>`);
   }
   const BC = 'Barlow Condensed', fondo = st();
-  const sep = ['medium', C.negro], naranja = ['medium', C.naranja], fina = ['thin', C.linea];
-  const sEtq = (l) => st({ f: BC, sz: 9, c: C.gris, b: true, bg: C.carbon, bd: { l: l ? sep : null }, v: 'bottom', ind: 1 });
-  const sVal = (l, c, fmt) => st({ f: 'Anton', sz: 22, c, bg: C.carbon, bd: { l: l ? sep : null }, h: 'left', ind: 1, fmt });
-  const sCab = (h, ind) => st({ f: BC, sz: 10, c: C.naranja, b: true, bg: C.carbon, bd: { b: naranja }, h, ind });
+  const sep = ['medium', C.blanco], naranja = ['medium', C.naranja], fina = ['thin', C.rejilla];
+  const sEtq = (l) => st({ f: BC, sz: 9, c: C.gris, b: true, bg: C.hueso, bd: { t: naranja, l: l ? sep : null }, v: 'bottom', ind: 1 });
+  const sVal = (l, c, fmt) => st({ f: 'Anton', sz: 22, c, bg: C.hueso, bd: { l: l ? sep : null }, h: 'left', ind: 1, fmt });
+  const sCab = (h, ind) => st({ f: BC, sz: 10, c: C.naranja, b: true, bg: C.negro, bd: { b: naranja, l: ['thin', C.negro], r: ['thin', C.negro] }, h, ind });
   const sTot = (h, fmt) => st({ f: BC, sz: 12, c: C.negro, b: true, bg: C.naranja, h, fmt, ind: h === 'left' ? 1 : 0 });
   const sPie = st({ f: BC, sz: 9, c: C.gris, b: true, v: 'center' });
 
@@ -297,11 +298,11 @@ async function libro() {
   const estTxt = (n) => `${Math.floor(em * n / 60)}:${String(em * n % 60).padStart(2, '0')}`;
   const rows = [];
   const vacias = (n, s, desde = 0) => 'ABCDEFG'.slice(desde).split('').map((l) => E(l + n, s)).join('');
-  const sBanner = st({ f: 'Anton', sz: 20, c: C.naranja, bd: { b: ['thick', C.naranja] }, ind: 1 });
+  const sBanner = st({ f: 'Anton', sz: 20, c: C.naranja, bg: C.negro, bd: { b: ['thick', C.naranja] }, ind: 1 });
   rows.push(fila(1, BANNER_H * .75, (png ? E('A1', sBanner) : S('A1', 'TRYINGPOKER · PLAN MENSUAL DE GRIND Y ESTUDIO · ' + cap(MESES[mes]).toUpperCase() + ' ' + anio + (F.titulo ? ' · ' + F.titulo.toUpperCase() : ''), sBanner)) + vacias(1, sBanner, 1)));
   // mes y año editables: H2 = día 1 del mes, H3 = días que tiene (columna H oculta)
   const sMesEt = st({ f: BC, sz: 10, c: C.gris, b: true, h: 'right', ind: 1 });
-  const sMes = st({ f: 'Anton', sz: 16, c: C.naranja, bg: C.carbon, bd: { b: naranja }, h: 'center' });
+  const sMes = st({ f: 'Anton', sz: 16, c: C.naranjaO, bg: C.hueso, bd: { b: naranja }, h: 'center' });
   const sAyuda = st({ f: BC, sz: 9, c: C.gris, b: true, h: 'left', ind: 1 });
   rows.push(fila(2, 30, S('A2', 'MES', sMesEt) + E('B2', sMesEt) + S('C2', MAY[mes], sMes) + E('D2', sMes) + V('E2', anio, sMes)
     + S('F2', 'Elige el mes y el año: los días y la semana se colocan solos.', sAyuda) + E('G2', sAyuda)
@@ -313,16 +314,16 @@ async function libro() {
     + Fo('F3', `"${tEs}"&INT(${em}*$H$3/60)&":"&TEXT(MOD(${em}*$H$3,60),"00")`, tEs + estTxt(N), sEtq(true), true)
     + Fo('G3', `"${tDi}"&$H$3`, tDi + N, sEtq(true), true)
     + Fo('H3', 'DAY(EOMONTH($H$2,0))', N, fondo)));
-  rows.push(fila(4, 36, Fo('A4', `SUM(D${D0}:D${u})`, tt.manos, sVal(false, C.naranja, 3)) + E('B4', sVal(false, C.naranja, 3)) + E('C4', sVal(false, C.naranja, 3))
-    + Fo('D4', `COUNTIF(C${D0}:C${u},"Sí")`, tt.grind, sVal(true, C.hueso, 0)) + E('E4', sVal(false, C.hueso, 0))
-    + Fo('F4', `SUM(E${D0}:E${u})`, tt.est / 1440, sVal(true, C.hueso, '[h]:mm'))
-    + Fo('G4', `COUNTIF(E${D0}:E${u},">="&${em}/1440)`, tt.dias, sVal(true, C.hueso, 0))));
+  rows.push(fila(4, 36, Fo('A4', `SUM(D${D0}:D${u})`, tt.manos, sVal(false, C.naranjaO, 3)) + E('B4', sVal(false, C.naranjaO, 3)) + E('C4', sVal(false, C.naranjaO, 3))
+    + Fo('D4', `COUNTIF(C${D0}:C${u},"Sí")`, tt.grind, sVal(true, C.negro, 0)) + E('E4', sVal(false, C.negro, 0))
+    + Fo('F4', `SUM(E${D0}:E${u})`, tt.est / 1440, sVal(true, C.negro, '[h]:mm'))
+    + Fo('G4', `COUNTIF(E${D0}:E${u},">="&${em}/1440)`, tt.dias, sVal(true, C.negro, 0))));
   rows.push(fila(5, 12, vacias(5, fondo)));
   // tabla
   const cab = ['DÍA', '', 'GRIND ' + horas(cfg.grindH).toUpperCase(), 'MANOS', 'ESTUDIO (H:MIN)', 'QUÉ ESTUDIÉ', 'SENSACIONES DE LA SESIÓN'];
   rows.push(fila(6, 26, cab.map((v, i) => S('ABCDEFG'[i] + 6, v, sCab(i < 5 ? 'center' : 'left', i < 5 ? 0 : 1))).join('')));
   for (let d = 1; d <= 31; d++) {
-    const dentro = d <= N, r = (dentro && datos[d]) || {}, n = D0 + d - 1, wd = new Date(anio, mes, d).getDay(), bg = C.carbon, bd = { b: fina };
+    const dentro = d <= N, r = (dentro && datos[d]) || {}, n = D0 + d - 1, wd = new Date(anio, mes, d).getDay(), bg = null, bd = { b: fina, l: fina, r: fina };
     const sDia = st({ f: BC, sz: 12, b: true, bg, bd, h: 'center' });
     const sDs = st({ f: BC, sz: 9, c: C.gris, b: true, bg, bd, h: 'center' });
     const sG = st({ f: BC, sz: 11, c: C.verde, b: true, bg, bd, h: 'center' });
@@ -358,8 +359,9 @@ async function libro() {
 <conditionalFormatting sqref="E${D0}:E${u}"><cfRule type="cellIs" dxfId="0" priority="3" operator="greaterThanOrEqual"><formula>${em}/1440</formula></cfRule></conditionalFormatting>
 <conditionalFormatting sqref="A4"><cfRule type="cellIs" dxfId="0" priority="4" operator="greaterThanOrEqual"><formula>${cfg.objManos}</formula></cfRule></conditionalFormatting>
 <dataValidations count="3"><dataValidation type="list" allowBlank="0" showErrorMessage="1" errorTitle="Mes" error="Elige un mes de la lista." sqref="C2"><formula1>"${MAY.join(',')}"</formula1></dataValidation><dataValidation type="whole" allowBlank="0" showErrorMessage="1" errorTitle="Año" error="Escribe un año, por ejemplo 2027." sqref="E2"><formula1>2000</formula1><formula2>2100</formula2></dataValidation><dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="Grind" error="Escribe Sí o déjalo en blanco." sqref="C${D0}:C${u}"><formula1>"Sí"</formula1></dataValidation></dataValidations>
-<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/>
-<pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/>
+<printOptions horizontalCentered="1"/>
+<pageMargins left="0.3" right="0.3" top="0.35" bottom="0.35" header="0.2" footer="0.2"/>
+<pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="1"/>
 ${png ? '<drawing r:id="rId1"/>' : ''}
 </worksheet>`;
 
@@ -372,7 +374,7 @@ ${fmts.length ? `<numFmts count="${fmts.length}">${fmts.map((f, i) => `<numFmt n
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
 <cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
-<dxfs count="3"><dxf><font><b/><color rgb="FF${C.verde}"/></font></dxf><dxf><fill><patternFill patternType="solid"><bgColor rgb="FF${C.mesa}"/></patternFill></fill></dxf><dxf><font><color rgb="FF${C.negro}"/></font><fill><patternFill patternType="solid"><bgColor rgb="FF${C.negro}"/></patternFill></fill></dxf></dxfs>
+<dxfs count="3"><dxf><font><b/><color rgb="FF${C.verde}"/></font></dxf><dxf><fill><patternFill patternType="solid"><bgColor rgb="FF${C.hueso}"/></patternFill></fill></dxf><dxf><font><color rgb="FF${C.blanco}"/></font><fill><patternFill patternType="solid"><bgColor rgb="FF${C.blanco}"/></patternFill></fill></dxf></dxfs>
 <tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/>
 </styleSheet>`;
 
