@@ -184,19 +184,19 @@ function aviso(txt, fn) {
   $('toast').classList.add('on'); clearTimeout(tToast); tToast = setTimeout(() => $('toast').classList.remove('on'), 6000);
 }
 
-// ----- Excel (.xlsx hecho a mano: zip sin comprimir) -----
+// ----- Excel (.xlsx hecho a mano: zip sin comprimir) con la identidad de TryingPoker -----
 const crcT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 const crc32 = (b) => { let c = ~0; for (let i = 0; i < b.length; i++) c = crcT[(c ^ b[i]) & 255] ^ (c >>> 8); return (~c) >>> 0; };
 function zip(files) {
   const enc = new TextEncoder(), partes = [], central = []; let off = 0;
   for (const f of files) {
-    const nm = enc.encode(f.name), d = enc.encode(f.data), crc = crc32(d);
+    const nm = enc.encode(f.name), d = typeof f.data === 'string' ? enc.encode(f.data) : f.data, crc = crc32(d);
     const lh = new DataView(new ArrayBuffer(30));
-    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(12, 0x21, true);
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x800, true); lh.setUint16(12, 0x21, true);
     lh.setUint32(14, crc, true); lh.setUint32(18, d.length, true); lh.setUint32(22, d.length, true); lh.setUint16(26, nm.length, true);
     partes.push(new Uint8Array(lh.buffer), nm, d);
     const ch = new DataView(new ArrayBuffer(46));
-    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(14, 0x21, true);
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x800, true); ch.setUint16(14, 0x21, true);
     ch.setUint32(16, crc, true); ch.setUint32(20, d.length, true); ch.setUint32(24, d.length, true); ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
     central.push(new Uint8Array(ch.buffer), nm);
     off += 30 + nm.length + d.length;
@@ -205,66 +205,191 @@ function zip(files) {
   e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cd, true); e.setUint32(16, off, true);
   return new Blob([...partes, ...central, new Uint8Array(e.buffer)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
-function libro() {
-  const N = nDias(), x = (s) => esc(s);
-  const S = (r, v, s = 0) => `<c r="${r}" t="inlineStr" s="${s}"><is><t xml:space="preserve">${x(v)}</t></is></c>`;
-  const V = (r, v, s = 0) => `<c r="${r}" s="${s}"><v>${v}</v></c>`;
-  const Fo = (r, f, v, s = 0, str) => `<c r="${r}" s="${s}"${str ? ' t="str"' : ''}><f>${x(f)}</f><v>${x(v)}</v></c>`;
-  const E = (r, s) => `<c r="${r}" s="${s}"/>`;
-  const filas = [];
-  filas.push(`<row r="1" ht="26" customHeight="1">${S('A1', 'TRYINGPOKER · Plan mensual de grind y estudio' + (F.titulo ? ' · ' + F.titulo : ''), 1)}</row>`);
-  filas.push(`<row r="2">${S('A2', 'Mes', 6)}${S('C2', cap(MESES[mes]) + ' ' + anio)}${S('F2', cfg.limite.toUpperCase(), 6)}</row>`);
-  filas.push(`<row r="3">${S('A3', 'Objetivo', 6)}${S('C3', miles(cfg.objManos) + ' manos')}${S('D3', 'Grind', 6)}${S('E3', horas(cfg.grindH) + ' al día')}${S('F3', 'Estudio diario: ' + hTxt(cfg.estudioMin) + ' · Referencia: ' + miles(cfg.manosSesion) + ' manos por sesión')}</row>`);
-  const h = ['Día', '', 'Grind ' + horas(cfg.grindH), 'Manos', 'Estudio (h:min)', 'Qué estudié', 'Sensaciones de la sesión'];
-  filas.push(`<row r="5" ht="22" customHeight="1">${h.map((t, i) => S('ABCDEFG'[i] + 5, t, 2)).join('')}</row>`);
-  for (let d = 1; d <= N; d++) {
-    const r = datos[d] || {}, n = 5 + d, wd = new Date(anio, mes, d).getDay();
-    filas.push(`<row r="${n}">${V('A' + n, d, 3)}${S('B' + n, DS[wd], 3)}${r.g ? S('C' + n, 'Sí', 11) : E('C' + n, 11)}${r.m != null ? V('D' + n, r.m, 4) : E('D' + n, 4)}${r.e != null ? V('E' + n, r.e / 1440, 5) : E('E' + n, 5)}${r.q ? S('F' + n, r.q, 12) : E('F' + n, 12)}${r.s ? S('G' + n, r.s, 12) : E('G' + n, 12)}</row>`);
+
+// colores y medidas de la hoja (manual de marca)
+const C = { negro: '0B0B0B', carbon: '161616', mesa: '1E1E1E', linea: '2A2A2A', naranja: 'F7961A', verde: '3DB14F', hueso: 'F5F2EC', gris: '9A968F' };
+const COLS = [6, 5, 12, 12, 14, 42, 42]; // A–G, en caracteres
+const colPx = (w) => Math.floor(w * 7 + 5);
+const BANNER_W = COLS.reduce((a, w) => a + colPx(w), 0), BANNER_H = 150;
+
+// Cabecera en imagen: logo + título en Anton (las fuentes de la web no viajan dentro de un .xlsx)
+async function cabecera(sub) {
+  if (typeof document === 'undefined' || !document.createElement || typeof HTMLCanvasElement === 'undefined') return null;
+  try {
+    if (document.fonts) {
+      await Promise.race([
+        Promise.all(['400 48px Anton', '700 20px "Barlow Condensed"', '600 15px "Barlow Condensed"'].map((f) => document.fonts.load(f))),
+        new Promise((r) => setTimeout(r, 2500))
+      ]);
+    }
+    const W = BANNER_W, H = BANNER_H, k = 2, cv = document.createElement('canvas');
+    cv.width = W * k; cv.height = H * k;
+    const g = cv.getContext('2d'); g.scale(k, k);
+    g.fillStyle = '#' + C.negro; g.fillRect(0, 0, W, H);
+    let x = 26;
+    const logo = document.querySelector('.cab img');
+    if (logo && logo.complete && logo.naturalWidth) {
+      const lh = H - 26, lw = lh * logo.naturalWidth / logo.naturalHeight;
+      g.drawImage(logo, 20, 13, lw, lh); x = 20 + lw + 26;
+    }
+    const esp = (px) => { if ('letterSpacing' in g) g.letterSpacing = px; };
+    // web, arriba a la derecha
+    g.textBaseline = 'alphabetic'; g.textAlign = 'right'; esp('1.5px');
+    g.font = '600 15px "Barlow Condensed", Arial, sans-serif'; g.fillStyle = '#' + C.gris;
+    g.fillText('TRYINGPOKER.COM', W - 24, 40);
+    g.textAlign = 'left';
+    // antetítulo
+    esp('2.5px'); g.font = '700 14px "Barlow Condensed", Arial, sans-serif'; g.fillStyle = '#' + C.gris;
+    g.fillText(cfg.limite.toUpperCase(), x, 40);
+    // título: una sola palabra en naranja
+    esp('0px');
+    const a = 'PLAN MENSUAL DE ', b = 'GRIND', c = ' Y ESTUDIO', libre = W - x - 30;
+    let t = 50; g.font = `400 ${t}px Anton, Impact, sans-serif`;
+    while (t > 28 && g.measureText(a + b + c).width > libre) { t -= 2; g.font = `400 ${t}px Anton, Impact, sans-serif`; }
+    const y = 98;
+    g.fillStyle = '#' + C.hueso; g.fillText(a, x, y);
+    const xb = x + g.measureText(a).width, wb = g.measureText(b).width;
+    const gr = g.createLinearGradient(0, y - t * .8, 0, y); gr.addColorStop(0, '#FFB23E'); gr.addColorStop(1, '#E0690A');
+    g.fillStyle = gr; g.fillText(b, xb, y);
+    g.fillStyle = '#' + C.hueso; g.fillText(c, xb + wb, y);
+    // mes y player
+    esp('1.5px'); g.font = '700 21px "Barlow Condensed", Arial, sans-serif';
+    const mesTxt = cap(MESES[mes]).toUpperCase() + ' ' + anio;
+    g.fillStyle = '#' + C.naranja; g.fillText(mesTxt, x, 130);
+    if (sub) { const w = g.measureText(mesTxt + '   ').width; g.fillStyle = '#' + C.hueso; g.fillText('·  ' + sub.toUpperCase(), x + w, 130); }
+    const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
+    return blob ? new Uint8Array(await blob.arrayBuffer()) : null;
+  } catch (e) { return null; }
+}
+
+async function libro() {
+  const N = nDias(), x = (s) => esc(s), png = await cabecera(F.titulo);
+
+  // ---- estilos: registro sin repetidos ----
+  const fonts = [`<font><sz val="11"/><color rgb="FF${C.hueso}"/><name val="Calibri"/><family val="2"/></font>`];
+  const fills = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'];
+  const borders = ['<border><left/><right/><top/><bottom/><diagonal/></border>'];
+  const fmts = [], xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'];
+  const reg = (arr, v) => { let i = arr.indexOf(v); if (i < 0) { arr.push(v); i = arr.length - 1; } return i; };
+  const lado = (n, v) => v ? `<${n} style="${v[0]}"><color rgb="FF${v[1]}"/></${n}>` : `<${n}/>`;
+  function st({ f = 'Barlow', sz = 10, c = C.hueso, b = false, bg = C.negro, bd = {}, fmt = 0, h, v = 'center', wrap = false, ind = 0 } = {}) {
+    const fo = reg(fonts, `<font>${b ? '<b/>' : ''}<sz val="${sz}"/><color rgb="FF${c}"/><name val="${f}"/></font>`);
+    const fi = reg(fills, `<fill><patternFill patternType="solid"><fgColor rgb="FF${bg}"/><bgColor indexed="64"/></patternFill></fill>`);
+    const bo = reg(borders, `<border>${lado('left', bd.l)}${lado('right', bd.r)}${lado('top', bd.t)}${lado('bottom', bd.b)}<diagonal/></border>`);
+    const nf = typeof fmt === 'number' ? fmt : 164 + reg(fmts, fmt);
+    const al = `<alignment${h ? ` horizontal="${h}"` : ''} vertical="${v}"${wrap ? ' wrapText="1"' : ''}${ind ? ` indent="${ind}"` : ''}/>`;
+    return reg(xfs, `<xf numFmtId="${nf}" fontId="${fo}" fillId="${fi}" borderId="${bo}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">${al}</xf>`);
   }
-  const tt = resumen(datos, cfg, N), u = 5 + N, t = u + 1;
-  filas.push(`<row r="${t}" ht="22" customHeight="1">${S('A' + t, 'Cierre del mes', 9)}${E('B' + t, 9)}${Fo('C' + t, `COUNTIF(C6:C${u},"Sí")`, tt.grind, 7)}${Fo('D' + t, `SUM(D6:D${u})`, tt.manos, 7)}${Fo('E' + t, `SUM(E6:E${u})`, tt.est / 1440, 8)}${Fo('F' + t, `"Días con ${hTxt(cfg.estudioMin)} de estudio: "&COUNTIF(E6:E${u},">="&${cfg.estudioMin}/1440)`, `Días con ${hTxt(cfg.estudioMin)} de estudio: ${tt.dias}`, 9, true)}${E('G' + t, 9)}</row>`);
+  const BC = 'Barlow Condensed', fondo = st();
+  const sep = ['medium', C.negro], naranja = ['medium', C.naranja], fina = ['thin', C.linea];
+  const sEtq = (l) => st({ f: BC, sz: 9, c: C.gris, b: true, bg: C.carbon, bd: { l: l ? sep : null }, v: 'bottom', ind: 1 });
+  const sVal = (l, c, fmt) => st({ f: 'Anton', sz: 22, c, bg: C.carbon, bd: { l: l ? sep : null }, h: 'left', ind: 1, fmt });
+  const sCab = (h, ind) => st({ f: BC, sz: 10, c: C.naranja, b: true, bg: C.carbon, bd: { b: naranja }, h, ind });
+  const sTot = (h, fmt) => st({ f: BC, sz: 12, c: C.negro, b: true, bg: C.naranja, h, fmt, ind: h === 'left' ? 1 : 0 });
+  const sPie = st({ f: BC, sz: 9, c: C.gris, b: true, v: 'center' });
+
+  const S = (r, v, s) => `<c r="${r}" t="inlineStr" s="${s}"><is><t xml:space="preserve">${x(v)}</t></is></c>`;
+  const V = (r, v, s) => `<c r="${r}" s="${s}"><v>${v}</v></c>`;
+  const Fo = (r, f, v, s, str) => `<c r="${r}" s="${s}"${str ? ' t="str"' : ''}><f>${x(f)}</f><v>${x(v)}</v></c>`;
+  const E = (r, s) => `<c r="${r}" s="${s}"/>`;
+  const fila = (n, ht, celdas) => `<row r="${n}"${ht ? ` ht="${ht}" customHeight="1"` : ''}>${celdas}</row>`;
+
+  const D0 = 7, u = D0 + N - 1, t = u + 1, tt = resumen(datos, cfg, N), em = cfg.estudioMin;
+  const rows = [];
+  const vacias = (n, s, desde = 0) => 'ABCDEFG'.slice(desde).split('').map((l) => E(l + n, s)).join('');
+  const sBanner = st({ f: 'Anton', sz: 20, c: C.naranja, bd: { b: ['thick', C.naranja] }, ind: 1 });
+  rows.push(fila(1, BANNER_H * .75, (png ? E('A1', sBanner) : S('A1', 'TRYINGPOKER · PLAN MENSUAL DE GRIND Y ESTUDIO · ' + cap(MESES[mes]).toUpperCase() + ' ' + anio + (F.titulo ? ' · ' + F.titulo.toUpperCase() : ''), sBanner)) + vacias(1, sBanner, 1)));
+  rows.push(fila(2, 9, vacias(2, fondo)));
+  // franja de resumen
+  rows.push(fila(3, 20, S('A3', 'MANOS · OBJETIVO ' + miles(cfg.objManos), sEtq(false)) + E('B3', sEtq(false)) + E('C3', sEtq(false))
+    + S('D3', `DÍAS DE GRIND (${horas(cfg.grindH).toUpperCase()}) · DE ${N}`, sEtq(true)) + E('E3', sEtq(false))
+    + S('F3', 'HORAS DE ESTUDIO · OBJETIVO ' + hm(em * N), sEtq(true))
+    + S('G3', `DÍAS CON ${hTxt(em).toUpperCase()} DE ESTUDIO · DE ${N}`, sEtq(true))));
+  rows.push(fila(4, 36, Fo('A4', `SUM(D${D0}:D${u})`, tt.manos, sVal(false, C.naranja, 3)) + E('B4', sVal(false, C.naranja, 3)) + E('C4', sVal(false, C.naranja, 3))
+    + Fo('D4', `COUNTIF(C${D0}:C${u},"Sí")`, tt.grind, sVal(true, C.hueso, 0)) + E('E4', sVal(false, C.hueso, 0))
+    + Fo('F4', `SUM(E${D0}:E${u})`, tt.est / 1440, sVal(true, C.hueso, '[h]:mm'))
+    + Fo('G4', `COUNTIF(E${D0}:E${u},">="&${em}/1440)`, tt.dias, sVal(true, C.hueso, 0))));
+  rows.push(fila(5, 12, vacias(5, fondo)));
+  // tabla
+  const cab = ['DÍA', '', 'GRIND ' + horas(cfg.grindH).toUpperCase(), 'MANOS', 'ESTUDIO (H:MIN)', 'QUÉ ESTUDIÉ', 'SENSACIONES DE LA SESIÓN'];
+  rows.push(fila(6, 26, cab.map((v, i) => S('ABCDEFG'[i] + 6, v, sCab(i < 5 ? 'center' : 'left', i < 5 ? 0 : 1))).join('')));
+  for (let d = 1; d <= N; d++) {
+    const r = datos[d] || {}, n = D0 + d - 1, wd = new Date(anio, mes, d).getDay(), bg = wd === 0 || wd === 6 ? C.mesa : C.carbon, bd = { b: fina };
+    const sDia = st({ f: BC, sz: 12, b: true, bg, bd, h: 'center' });
+    const sDs = st({ f: BC, sz: 9, c: C.gris, b: true, bg, bd, h: 'center' });
+    const sG = st({ f: BC, sz: 11, c: C.verde, b: true, bg, bd, h: 'center' });
+    const sM = st({ sz: 10, bg, bd, fmt: 3, h: 'right', ind: 1 });
+    const sE = st({ sz: 10, bg, bd, fmt: '[h]:mm', h: 'center' });
+    const sT = st({ sz: 10, bg, bd, wrap: true, ind: 1 });
+    const lineas = Math.max(1, ...[r.q, r.s].map((v) => Math.ceil(String(v || '').length / 46)));
+    rows.push(fila(n, Math.max(21, lineas * 13.5 + 7), V('A' + n, d, sDia) + S('B' + n, DS[wd].toUpperCase(), sDs)
+      + (r.g ? S('C' + n, 'Sí', sG) : E('C' + n, sG))
+      + (r.m != null ? V('D' + n, r.m, sM) : E('D' + n, sM))
+      + (r.e != null ? V('E' + n, r.e / 1440, sE) : E('E' + n, sE))
+      + (r.q ? S('F' + n, r.q, sT) : E('F' + n, sT)) + (r.s ? S('G' + n, r.s, sT) : E('G' + n, sT))));
+  }
+  // cierre del mes
+  rows.push(fila(t, 28, S('A' + t, 'CIERRE DEL MES', sTot('left')) + E('B' + t, sTot('left'))
+    + Fo('C' + t, `COUNTIF(C${D0}:C${u},"Sí")`, tt.grind, sTot('center'))
+    + Fo('D' + t, `SUM(D${D0}:D${u})`, tt.manos, sTot('right', 3))
+    + Fo('E' + t, `SUM(E${D0}:E${u})`, tt.est / 1440, sTot('center', '[h]:mm'))
+    + Fo('F' + t, `"DÍAS CON ${hTxt(em).toUpperCase()} DE ESTUDIO: "&COUNTIF(E${D0}:E${u},">="&${em}/1440)`, `DÍAS CON ${hTxt(em).toUpperCase()} DE ESTUDIO: ${tt.dias}`, sTot('left'), true) + E('G' + t, sTot('left'))));
+  rows.push(fila(t + 1, 10, vacias(t + 1, fondo)));
+  rows.push(fila(t + 2, 18, S('A' + (t + 2), `TRYINGPOKER.COM  ·  REFERENCIA: ${miles(cfg.manosSesion)} MANOS POR SESIÓN`, sPie) + vacias(t + 2, sPie, 1)));
+
   const hoja = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-<sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="5" topLeftCell="A6" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
-<cols><col min="1" max="1" width="6" customWidth="1"/><col min="2" max="2" width="5" customWidth="1"/><col min="3" max="3" width="11" customWidth="1"/><col min="4" max="4" width="11" customWidth="1"/><col min="5" max="5" width="15" customWidth="1"/><col min="6" max="7" width="44" customWidth="1"/></cols>
-<sheetData>${filas.join('')}</sheetData>
-<mergeCells count="4"><mergeCell ref="A2:B2"/><mergeCell ref="A3:B3"/><mergeCell ref="A${t}:B${t}"/><mergeCell ref="F${t}:G${t}"/></mergeCells>
-<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>
-<pageSetup paperSize="9" orientation="portrait" fitToHeight="1"/>
+<sheetPr><tabColor rgb="FF${C.naranja}"/><pageSetUpPr fitToPage="1"/></sheetPr>
+<sheetViews><sheetView workbookViewId="0" showGridLines="0" zoomScale="110" zoomScaleNormal="110"><pane ySplit="6" topLeftCell="A7" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="D${D0}" sqref="D${D0}"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="16" customHeight="1"/>
+<cols>${COLS.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" style="${fondo}" customWidth="1"/>`).join('')}<col min="8" max="16384" width="9" style="${fondo}" customWidth="1"/></cols>
+<sheetData>${rows.join('')}</sheetData>
+<mergeCells count="10"><mergeCell ref="A1:G1"/><mergeCell ref="A3:C3"/><mergeCell ref="A4:C4"/><mergeCell ref="D3:E3"/><mergeCell ref="D4:E4"/><mergeCell ref="A6:B6"/><mergeCell ref="A${t}:B${t}"/><mergeCell ref="F${t}:G${t}"/><mergeCell ref="A${t + 2}:G${t + 2}"/><mergeCell ref="A2:G2"/></mergeCells>
+<conditionalFormatting sqref="E${D0}:E${u}"><cfRule type="cellIs" dxfId="0" priority="1" operator="greaterThanOrEqual"><formula>${em}/1440</formula></cfRule></conditionalFormatting>
+<conditionalFormatting sqref="A4"><cfRule type="cellIs" dxfId="0" priority="2" operator="greaterThanOrEqual"><formula>${cfg.objManos}</formula></cfRule></conditionalFormatting>
+<dataValidations count="1"><dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="Grind" error="Escribe Sí o déjalo en blanco." sqref="C${D0}:C${u}"><formula1>"Sí"</formula1></dataValidation></dataValidations>
+<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/>
+<pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/>
+${png ? '<drawing r:id="rId1"/>' : ''}
 </worksheet>`;
+
   const estilos = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<numFmts count="1"><numFmt numFmtId="164" formatCode="[h]:mm"/></numFmts>
-<fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="16"/><color rgb="FF0B0B0B"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFF7961A"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFE0690A"/><name val="Calibri"/></font></fonts>
-<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0B0B0B"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF5F2EC"/><bgColor indexed="64"/></patternFill></fill></fills>
-<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD6D2CA"/></left><right style="thin"><color rgb="FFD6D2CA"/></right><top style="thin"><color rgb="FFD6D2CA"/></top><bottom style="thin"><color rgb="FFD6D2CA"/></bottom><diagonal/></border></borders>
+${fmts.length ? `<numFmts count="${fmts.length}">${fmts.map((f, i) => `<numFmt numFmtId="${164 + i}" formatCode="${x(f)}"/>`).join('')}</numFmts>` : ''}
+<fonts count="${fonts.length}">${fonts.join('')}</fonts>
+<fills count="${fills.length}">${fills.join('')}</fills>
+<borders count="${borders.length}">${borders.join('')}</borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="13">
-<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
-<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
-<xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
-<xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>
-<xf numFmtId="3" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
-<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
-<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>
-<xf numFmtId="3" fontId="1" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>
-<xf numFmtId="164" fontId="1" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>
-<xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
-<xf numFmtId="0" fontId="4" fillId="0" borderId="0" xfId="0" applyFont="1"/>
-<xf numFmtId="0" fontId="4" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>
-<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf>
-</cellXfs>
+<cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+<dxfs count="1"><dxf><font><b/><color rgb="FF${C.verde}"/></font></dxf></dxfs>
+<tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/>
 </styleSheet>`;
+
+  const emu = (px) => Math.round(px * 9525);
+  const dibujo = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="${emu(BANNER_W)}" cy="${emu(BANNER_H)}"/>
+<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="2" name="TryingPoker"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${emu(BANNER_W)}" cy="${emu(BANNER_H)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>
+</xdr:wsDr>`;
+  const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const rels = (items) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${items.map(([id, tipo, dest]) => `<Relationship Id="${id}" Type="${tipo}" Target="${dest}"/>`).join('')}</Relationships>`;
   const nombreHoja = cap(MESES[mes]) + ' ' + anio;
-  return zip([
-    { name: '[Content_Types].xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' },
-    { name: '_rels/.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
-    { name: 'xl/workbook.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${x(nombreHoja)}" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>` },
-    { name: 'xl/_rels/workbook.xml.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
+  const partes = [
+    { name: '[Content_Types].xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${png ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : ''}</Types>` },
+    { name: '_rels/.rels', data: rels([['rId1', REL + '/officeDocument', 'xl/workbook.xml']]) },
+    { name: 'xl/workbook.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${REL}"><sheets><sheet name="${x(nombreHoja)}" sheetId="1" r:id="rId1"/></sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>` },
+    { name: 'xl/_rels/workbook.xml.rels', data: rels([['rId1', REL + '/worksheet', 'worksheets/sheet1.xml'], ['rId2', REL + '/styles', 'styles.xml']]) },
     { name: 'xl/worksheets/sheet1.xml', data: hoja },
     { name: 'xl/styles.xml', data: estilos }
-  ]);
+  ];
+  if (png) partes.push(
+    { name: 'xl/worksheets/_rels/sheet1.xml.rels', data: rels([['rId1', REL + '/drawing', '../drawings/drawing1.xml']]) },
+    { name: 'xl/drawings/drawing1.xml', data: dibujo },
+    { name: 'xl/drawings/_rels/drawing1.xml.rels', data: rels([['rId1', REL + '/image', '../media/cabecera.png']]) },
+    { name: 'xl/media/cabecera.png', data: png }
+  );
+  return zip(partes);
 }
 
 // dentro del visor de Claude las descargas pasan por su capacidad "downloads"; en la web, descarga normal
@@ -275,11 +400,11 @@ async function descargar() {
     try {
       const dl = await window.claude.use('downloads');
       if (!dl) { aviso('Este visor no permite descargas: ábrelo en tryingpoker.com.'); return; }
-      await dl.save({ filename: nombre, data: libro() });
+      await dl.save({ filename: nombre, data: await libro() });
     } catch (e) { if (e && e.code !== 'declined') aviso('No se pudo descargar el Excel aquí.'); }
     return;
   }
-  const url = URL.createObjectURL(libro()), a = document.createElement('a');
+  const url = URL.createObjectURL(await libro()), a = document.createElement('a');
   a.href = url; a.download = nombre;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
