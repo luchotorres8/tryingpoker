@@ -240,23 +240,20 @@ async function cabecera(sub) {
     g.textAlign = 'left';
     // antetítulo
     esp('2.5px'); g.font = '700 14px "Barlow Condensed", Arial, sans-serif'; g.fillStyle = '#' + C.gris;
-    g.fillText(cfg.limite.toUpperCase(), x, 40);
+    g.fillText(cfg.limite.toUpperCase(), x, sub ? 40 : 52);
     // título: una sola palabra en naranja
     esp('0px');
     const a = 'PLAN MENSUAL DE ', b = 'GRIND', c = ' Y ESTUDIO', libre = W - x - 30;
     let t = 50; g.font = `400 ${t}px Anton, Impact, sans-serif`;
     while (t > 28 && g.measureText(a + b + c).width > libre) { t -= 2; g.font = `400 ${t}px Anton, Impact, sans-serif`; }
-    const y = 98;
+    const y = sub ? 98 : 112;
     g.fillStyle = '#' + C.hueso; g.fillText(a, x, y);
     const xb = x + g.measureText(a).width, wb = g.measureText(b).width;
     const gr = g.createLinearGradient(0, y - t * .8, 0, y); gr.addColorStop(0, '#FFB23E'); gr.addColorStop(1, '#E0690A');
     g.fillStyle = gr; g.fillText(b, xb, y);
     g.fillStyle = '#' + C.hueso; g.fillText(c, xb + wb, y);
-    // mes y player
-    esp('1.5px'); g.font = '700 21px "Barlow Condensed", Arial, sans-serif';
-    const mesTxt = cap(MESES[mes]).toUpperCase() + ' ' + anio;
-    g.fillStyle = '#' + C.naranja; g.fillText(mesTxt, x, 130);
-    if (sub) { const w = g.measureText(mesTxt + '   ').width; g.fillStyle = '#' + C.hueso; g.fillText('·  ' + sub.toUpperCase(), x + w, 130); }
+    // player (el mes va en una celda editable, no en la imagen)
+    if (sub) { esp('1.5px'); g.font = '700 21px "Barlow Condensed", Arial, sans-serif'; g.fillStyle = '#' + C.naranja; g.fillText(sub.toUpperCase(), x, 130); }
     const blob = await new Promise((r) => cv.toBlob(r, 'image/png'));
     return blob ? new Uint8Array(await blob.arrayBuffer()) : null;
   } catch (e) { return null; }
@@ -294,17 +291,28 @@ async function libro() {
   const E = (r, s) => `<c r="${r}" s="${s}"/>`;
   const fila = (n, ht, celdas) => `<row r="${n}"${ht ? ` ht="${ht}" customHeight="1"` : ''}>${celdas}</row>`;
 
-  const D0 = 7, u = D0 + N - 1, t = u + 1, tt = resumen(datos, cfg, N), em = cfg.estudioMin;
+  const D0 = 7, u = D0 + 30, t = u + 1, tt = resumen(datos, cfg, N), em = cfg.estudioMin;
+  const MAY = MESES.map((m) => m.toUpperCase()), lista = '{' + MAY.map((m) => `"${m}"`).join(',') + '}';
+  const serie = (Date.UTC(anio, mes, 1) - Date.UTC(1899, 11, 30)) / 864e5; // fecha de Excel del día 1
+  const estTxt = (n) => `${Math.floor(em * n / 60)}:${String(em * n % 60).padStart(2, '0')}`;
   const rows = [];
   const vacias = (n, s, desde = 0) => 'ABCDEFG'.slice(desde).split('').map((l) => E(l + n, s)).join('');
   const sBanner = st({ f: 'Anton', sz: 20, c: C.naranja, bd: { b: ['thick', C.naranja] }, ind: 1 });
   rows.push(fila(1, BANNER_H * .75, (png ? E('A1', sBanner) : S('A1', 'TRYINGPOKER · PLAN MENSUAL DE GRIND Y ESTUDIO · ' + cap(MESES[mes]).toUpperCase() + ' ' + anio + (F.titulo ? ' · ' + F.titulo.toUpperCase() : ''), sBanner)) + vacias(1, sBanner, 1)));
-  rows.push(fila(2, 9, vacias(2, fondo)));
+  // mes y año editables: H2 = día 1 del mes, H3 = días que tiene (columna H oculta)
+  const sMesEt = st({ f: BC, sz: 10, c: C.gris, b: true, h: 'right', ind: 1 });
+  const sMes = st({ f: 'Anton', sz: 16, c: C.naranja, bg: C.carbon, bd: { b: naranja }, h: 'center' });
+  const sAyuda = st({ f: BC, sz: 9, c: C.gris, b: true, h: 'left', ind: 1 });
+  rows.push(fila(2, 30, S('A2', 'MES', sMesEt) + E('B2', sMesEt) + S('C2', MAY[mes], sMes) + E('D2', sMes) + V('E2', anio, sMes)
+    + S('F2', 'Elige el mes y el año: los días y la semana se colocan solos.', sAyuda) + E('G2', sAyuda)
+    + Fo('H2', `IFERROR(DATE($E$2,MATCH($C$2,${lista},0),1),DATE(YEAR(TODAY()),MONTH(TODAY()),1))`, serie, fondo)));
   // franja de resumen
+  const tGr = `DÍAS DE GRIND (${horas(cfg.grindH).toUpperCase()}) · DE `, tEs = 'HORAS DE ESTUDIO · OBJETIVO ', tDi = `DÍAS CON ${hTxt(em).toUpperCase()} DE ESTUDIO · DE `;
   rows.push(fila(3, 20, S('A3', 'MANOS · OBJETIVO ' + miles(cfg.objManos), sEtq(false)) + E('B3', sEtq(false)) + E('C3', sEtq(false))
-    + S('D3', `DÍAS DE GRIND (${horas(cfg.grindH).toUpperCase()}) · DE ${N}`, sEtq(true)) + E('E3', sEtq(false))
-    + S('F3', 'HORAS DE ESTUDIO · OBJETIVO ' + hm(em * N), sEtq(true))
-    + S('G3', `DÍAS CON ${hTxt(em).toUpperCase()} DE ESTUDIO · DE ${N}`, sEtq(true))));
+    + Fo('D3', `"${tGr}"&$H$3`, tGr + N, sEtq(true), true) + E('E3', sEtq(false))
+    + Fo('F3', `"${tEs}"&INT(${em}*$H$3/60)&":"&TEXT(MOD(${em}*$H$3,60),"00")`, tEs + estTxt(N), sEtq(true), true)
+    + Fo('G3', `"${tDi}"&$H$3`, tDi + N, sEtq(true), true)
+    + Fo('H3', 'DAY(EOMONTH($H$2,0))', N, fondo)));
   rows.push(fila(4, 36, Fo('A4', `SUM(D${D0}:D${u})`, tt.manos, sVal(false, C.naranja, 3)) + E('B4', sVal(false, C.naranja, 3)) + E('C4', sVal(false, C.naranja, 3))
     + Fo('D4', `COUNTIF(C${D0}:C${u},"Sí")`, tt.grind, sVal(true, C.hueso, 0)) + E('E4', sVal(false, C.hueso, 0))
     + Fo('F4', `SUM(E${D0}:E${u})`, tt.est / 1440, sVal(true, C.hueso, '[h]:mm'))
@@ -313,8 +321,8 @@ async function libro() {
   // tabla
   const cab = ['DÍA', '', 'GRIND ' + horas(cfg.grindH).toUpperCase(), 'MANOS', 'ESTUDIO (H:MIN)', 'QUÉ ESTUDIÉ', 'SENSACIONES DE LA SESIÓN'];
   rows.push(fila(6, 26, cab.map((v, i) => S('ABCDEFG'[i] + 6, v, sCab(i < 5 ? 'center' : 'left', i < 5 ? 0 : 1))).join('')));
-  for (let d = 1; d <= N; d++) {
-    const r = datos[d] || {}, n = D0 + d - 1, wd = new Date(anio, mes, d).getDay(), bg = wd === 0 || wd === 6 ? C.mesa : C.carbon, bd = { b: fina };
+  for (let d = 1; d <= 31; d++) {
+    const dentro = d <= N, r = (dentro && datos[d]) || {}, n = D0 + d - 1, wd = new Date(anio, mes, d).getDay(), bg = C.carbon, bd = { b: fina };
     const sDia = st({ f: BC, sz: 12, b: true, bg, bd, h: 'center' });
     const sDs = st({ f: BC, sz: 9, c: C.gris, b: true, bg, bd, h: 'center' });
     const sG = st({ f: BC, sz: 11, c: C.verde, b: true, bg, bd, h: 'center' });
@@ -322,7 +330,8 @@ async function libro() {
     const sE = st({ sz: 10, bg, bd, fmt: '[h]:mm', h: 'center' });
     const sT = st({ sz: 10, bg, bd, wrap: true, ind: 1 });
     const lineas = Math.max(1, ...[r.q, r.s].map((v) => Math.ceil(String(v || '').length / 46)));
-    rows.push(fila(n, Math.max(21, lineas * 13.5 + 7), V('A' + n, d, sDia) + S('B' + n, DS[wd].toUpperCase(), sDs)
+    rows.push(fila(n, Math.max(21, lineas * 13.5 + 7), Fo('A' + n, `IF(${d}<=$H$3,${d},"")`, dentro ? d : '', sDia, !dentro)
+      + Fo('B' + n, `IF(A${n}="","",CHOOSE(WEEKDAY($H$2+A${n}-1),"DO","LU","MA","MI","JU","VI","SÁ"))`, dentro ? DS[wd].toUpperCase() : '', sDs, true)
       + (r.g ? S('C' + n, 'Sí', sG) : E('C' + n, sG))
       + (r.m != null ? V('D' + n, r.m, sM) : E('D' + n, sM))
       + (r.e != null ? V('E' + n, r.e / 1440, sE) : E('E' + n, sE))
@@ -342,12 +351,13 @@ async function libro() {
 <sheetPr><tabColor rgb="FF${C.naranja}"/><pageSetUpPr fitToPage="1"/></sheetPr>
 <sheetViews><sheetView workbookViewId="0" showGridLines="0" zoomScale="110" zoomScaleNormal="110"><pane ySplit="6" topLeftCell="A7" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="D${D0}" sqref="D${D0}"/></sheetView></sheetViews>
 <sheetFormatPr defaultRowHeight="16" customHeight="1"/>
-<cols>${COLS.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" style="${fondo}" customWidth="1"/>`).join('')}<col min="8" max="16384" width="9" style="${fondo}" customWidth="1"/></cols>
+<cols>${COLS.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" style="${fondo}" customWidth="1"/>`).join('')}<col min="8" max="8" width="9" style="${fondo}" hidden="1" customWidth="1"/><col min="9" max="16384" width="9" style="${fondo}" customWidth="1"/></cols>
 <sheetData>${rows.join('')}</sheetData>
-<mergeCells count="10"><mergeCell ref="A1:G1"/><mergeCell ref="A3:C3"/><mergeCell ref="A4:C4"/><mergeCell ref="D3:E3"/><mergeCell ref="D4:E4"/><mergeCell ref="A6:B6"/><mergeCell ref="A${t}:B${t}"/><mergeCell ref="F${t}:G${t}"/><mergeCell ref="A${t + 2}:G${t + 2}"/><mergeCell ref="A2:G2"/></mergeCells>
-<conditionalFormatting sqref="E${D0}:E${u}"><cfRule type="cellIs" dxfId="0" priority="1" operator="greaterThanOrEqual"><formula>${em}/1440</formula></cfRule></conditionalFormatting>
-<conditionalFormatting sqref="A4"><cfRule type="cellIs" dxfId="0" priority="2" operator="greaterThanOrEqual"><formula>${cfg.objManos}</formula></cfRule></conditionalFormatting>
-<dataValidations count="1"><dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="Grind" error="Escribe Sí o déjalo en blanco." sqref="C${D0}:C${u}"><formula1>"Sí"</formula1></dataValidation></dataValidations>
+<mergeCells count="12"><mergeCell ref="A1:G1"/><mergeCell ref="A3:C3"/><mergeCell ref="A4:C4"/><mergeCell ref="D3:E3"/><mergeCell ref="D4:E4"/><mergeCell ref="A6:B6"/><mergeCell ref="A${t}:B${t}"/><mergeCell ref="F${t}:G${t}"/><mergeCell ref="A${t + 2}:G${t + 2}"/><mergeCell ref="A2:B2"/><mergeCell ref="C2:D2"/><mergeCell ref="F2:G2"/></mergeCells>
+<conditionalFormatting sqref="A${D0}:G${u}"><cfRule type="expression" dxfId="2" priority="1" stopIfTrue="1"><formula>$A${D0}=""</formula></cfRule><cfRule type="expression" dxfId="1" priority="2"><formula>WEEKDAY($H$2+$A${D0}-1,2)&gt;5</formula></cfRule></conditionalFormatting>
+<conditionalFormatting sqref="E${D0}:E${u}"><cfRule type="cellIs" dxfId="0" priority="3" operator="greaterThanOrEqual"><formula>${em}/1440</formula></cfRule></conditionalFormatting>
+<conditionalFormatting sqref="A4"><cfRule type="cellIs" dxfId="0" priority="4" operator="greaterThanOrEqual"><formula>${cfg.objManos}</formula></cfRule></conditionalFormatting>
+<dataValidations count="3"><dataValidation type="list" allowBlank="0" showErrorMessage="1" errorTitle="Mes" error="Elige un mes de la lista." sqref="C2"><formula1>"${MAY.join(',')}"</formula1></dataValidation><dataValidation type="whole" allowBlank="0" showErrorMessage="1" errorTitle="Año" error="Escribe un año, por ejemplo 2027." sqref="E2"><formula1>2000</formula1><formula2>2100</formula2></dataValidation><dataValidation type="list" allowBlank="1" showErrorMessage="1" errorTitle="Grind" error="Escribe Sí o déjalo en blanco." sqref="C${D0}:C${u}"><formula1>"Sí"</formula1></dataValidation></dataValidations>
 <pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/>
 <pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/>
 ${png ? '<drawing r:id="rId1"/>' : ''}
@@ -362,7 +372,7 @@ ${fmts.length ? `<numFmts count="${fmts.length}">${fmts.map((f, i) => `<numFmt n
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
 <cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
-<dxfs count="1"><dxf><font><b/><color rgb="FF${C.verde}"/></font></dxf></dxfs>
+<dxfs count="3"><dxf><font><b/><color rgb="FF${C.verde}"/></font></dxf><dxf><fill><patternFill patternType="solid"><bgColor rgb="FF${C.mesa}"/></patternFill></fill></dxf><dxf><font><color rgb="FF${C.negro}"/></font><fill><patternFill patternType="solid"><bgColor rgb="FF${C.negro}"/></patternFill></fill></dxf></dxfs>
 <tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/>
 </styleSheet>`;
 
@@ -374,7 +384,7 @@ ${fmts.length ? `<numFmts count="${fmts.length}">${fmts.map((f, i) => `<numFmt n
 </xdr:wsDr>`;
   const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
   const rels = (items) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${items.map(([id, tipo, dest]) => `<Relationship Id="${id}" Type="${tipo}" Target="${dest}"/>`).join('')}</Relationships>`;
-  const nombreHoja = cap(MESES[mes]) + ' ' + anio;
+  const nombreHoja = 'Plan mensual';
   const partes = [
     { name: '[Content_Types].xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${png ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : ''}</Types>` },
     { name: '_rels/.rels', data: rels([['rId1', REL + '/officeDocument', 'xl/workbook.xml']]) },
